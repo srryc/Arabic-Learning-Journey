@@ -1,0 +1,172 @@
+Please apply these 3 fixes to the app:
+
+---
+
+## FIX 1 — Replace broken emoji images in Level 2
+
+Replace all emoji images with inline SVG icons or simple text-based illustrations. 
+Do NOT use 🫀 (anatomical heart) — replace it with ❤️.
+Use this updated word-image list:
+
+```javascript
+// level2Data.js — updated
+export const level2Data = [
+  { word: "قلب", correct: "قلب", options: ["كلب", "قلب", "قلم"], image: "❤️", imageLabel: "قلب" },
+  { word: "كلب", correct: "كلب", options: ["قلب", "كلب", "كتب"], image: "🐕", imageLabel: "كلب" },
+  { word: "باب", correct: "باب", options: ["ناب", "باب", "بان"], image: "🚪", imageLabel: "باب" },
+  { word: "نار", correct: "نار", options: ["نهر", "نار", "دار"], image: "🔥", imageLabel: "نار" },
+  { word: "بيت", correct: "بيت", options: ["ليت", "بيت", "بيض"], image: "🏠", imageLabel: "بيت" },
+  { word: "سمكة", correct: "سمكة", options: ["سمعة", "سمكة", "صمكة"], image: "🐟", imageLabel: "سمكة" },
+  { word: "قمر", correct: "قمر", options: ["قمح", "عمر", "قمر"], image: "🌕", imageLabel: "قمر" },
+  { word: "جمل", correct: "جمل", options: ["حمل", "جمل", "جمر"], image: "🐪", imageLabel: "جمل" },
+];
+```
+
+Render images as large emoji using a <span> with fontSize: "80px" — do NOT use <img> tags.
+
+---
+
+## FIX 2 — Fix Arabic speech (Web Speech API)
+
+Replace the current speech implementation with this reliable version.
+Add a visible 🔊 speaker button on EVERY question card in all 3 levels.
+Speech must only fire on button click — never automatically (to comply with browser autoplay policies).
+
+```javascript
+// utils/speech.js — replace completely
+export function speakArabic(text) {
+  return new Promise((resolve) => {
+    window.speechSynthesis.cancel();
+    
+    const trySpeak = () => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'ar-SA';
+      utterance.rate = 0.8;
+      utterance.pitch = 1.1;
+      utterance.volume = 1;
+      utterance.onend = resolve;
+      utterance.onerror = () => {
+        // Fallback: try without specifying voice
+        const fallback = new SpeechSynthesisUtterance(text);
+        fallback.lang = 'ar';
+        fallback.rate = 0.8;
+        window.speechSynthesis.speak(fallback);
+        resolve();
+      };
+      window.speechSynthesis.speak(utterance);
+    };
+
+    // Wait for voices to load
+    if (window.speechSynthesis.getVoices().length > 0) {
+      trySpeak();
+    } else {
+      window.speechSynthesis.onvoiceschanged = trySpeak;
+    }
+  });
+}
+```
+
+Add this speaker button component to every question card:
+
+```jsx
+// Add to every level screen — on each question card
+<button
+  onClick={() => speakArabic(currentQuestion.word || currentQuestion.letter)}
+  style={{
+    fontSize: "28px",
+    background: "none",
+    border: "2px solid #A8D8EA",
+    borderRadius: "50%",
+    width: "56px",
+    height: "56px",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  }}
+  title="استمع إلى النطق"
+>
+  🔊
+</button>
+```
+
+---
+
+## FIX 3 — Replace Level 3 (Sentence Arrangement) with Dyslexia-Specific Exercises
+
+The sentence arrangement exercise is NOT appropriate for dyslexia therapy. 
+Replace Level 3 completely with: **"Visual Word Discrimination"** (تمييز الكلمة الصحيحة)
+
+This exercise is evidence-based for dyslexia: it trains the brain to detect subtle visual differences between similar-looking words — the core challenge in Arabic dyslexia.
+
+**New Level 3 Name:** مستوى التمييز البصري للكلمات
+
+**Mechanic:**
+1. Show a TARGET WORD at the top in very large font (96px) with a colored highlight box
+2. Show a grid of 6 word cards below — some identical to the target, some visually similar but different
+3. The child must tap ALL cards that exactly match the target word
+4. Cards that are selected glow green; wrong selections shake and turn red
+5. A 🔊 button reads the target word aloud
+6. After finding all correct matches, show confetti and move to next round
+7. 8 rounds per session, progress bar tracks completion
+
+**Word Sets for Level 3 (target word → distractor options in the grid):**
+
+```javascript
+// level3Data.js — replace completely
+export const level3Data = [
+  {
+    target: "بيت",
+    grid: ["بيت", "ثيت", "بيت", "بيث", "بيت", "بيب"],
+    correct: [0, 2, 4], // indices of matching cards
+  },
+  {
+    target: "كتب",
+    grid: ["كتب", "كتب", "كتث", "كثب", "كتب", "كتد"],
+    correct: [0, 1, 4],
+  },
+  {
+    target: "سلم",
+    grid: ["سلم", "شلم", "سلم", "سلن", "سلم", "سلر"],
+    correct: [0, 2, 4],
+  },
+  {
+    target: "قلم",
+    grid: ["فلم", "قلم", "قلم", "قلن", "فلم", "قلم"],
+    correct: [1, 2, 5],
+  },
+  {
+    target: "نور",
+    grid: ["نور", "نور", "بور", "نوز", "نور", "تور"],
+    correct: [0, 1, 4],
+  },
+  {
+    target: "علم",
+    grid: ["علم", "غلم", "علم", "علن", "علم", "عله"],
+    correct: [0, 2, 4],
+  },
+  {
+    target: "درس",
+    grid: ["ذرس", "درس", "درس", "دزس", "درس", "درش"],
+    correct: [1, 2, 4],
+  },
+  {
+    target: "صبر",
+    grid: ["صبر", "ضبر", "صبر", "صبز", "صبر", "ضبر"],
+    correct: [0, 2, 4],
+  },
+];
+```
+
+**Design for Level 3:**
+- Target word card: large centered box, background #FFF3CD, border 3px solid #FFD700, font 96px
+- Grid: 2×3 layout of word cards, each 140×80px minimum
+- Selected correct card: background #B5EAD7, border #4CAF50
+- Selected wrong card: background #FFCCCC, border #F44336 + shake animation
+- Instruction text at top: "اضغط على كل الكلمات المطابقة للكلمة أعلاه"
+- After all correct cards found: auto-advance after 1.5s with confetti
+
+Update the HomeScreen level card for Level 3:
+- Icon: 👁️
+- Name: التمييز البصري
+- Description: ابحث عن الكلمات المتطابقة

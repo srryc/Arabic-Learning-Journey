@@ -1,0 +1,212 @@
+Build a complete, production-ready Arabic Dyslexia Therapy Web Application called "نور" (Noor). This is an educational tool designed for Arabic-speaking children with dyslexia, intended for academic presentation at a university level. The entire UI must be in Arabic (RTL layout).
+
+---
+
+## 🎯 PROJECT OVERVIEW
+
+**App Name:** نور – تطبيق علاج عسر القراءة  
+**Target Users:** Arabic-speaking children aged 6–12 with dyslexia  
+**Tech Stack:** React (Vite) + plain CSS (no Tailwind) + Web Speech API  
+**Language:** Arabic UI, RTL layout throughout  
+**Presentation Goal:** Must look like a polished, shippable commercial product
+
+---
+
+## 🏠 SCREEN 1 — HOME SCREEN (Landing Page)
+
+- Display the app logo: a glowing star icon with the name "نور" in large Arabic font
+- Subtitle: "رفيقك في رحلة القراءة"
+- A large "ابدأ الآن" (Start Now) button with a soft animated pulse effect
+- Show 3 level cards below in a horizontal row, each with:
+  - Icon (emoji or SVG)
+  - Level name in Arabic
+  - Short description (1 line)
+  - A "locked" overlay on levels 2 and 3 until level 1 is completed
+- A global Progress Bar at the top showing overall completion percentage across all levels
+- Soft animated background: floating pastel shapes (circles, stars) with CSS keyframe animation — NOT a static background
+
+---
+
+## 📚 LEVEL 1 — Similar Arabic Letters (مستوى الحروف المتشابهة)
+
+**Concept:** Help the child distinguish between visually similar Arabic letters that dyslexic children commonly confuse.
+
+**Letter Pairs to Include:**
+- ب / ت / ث
+- ح / ج / خ
+- س / ش
+- ص / ض
+- ع / غ
+- د / ذ
+- ر / ز
+- ف / ق
+- ن / ي (in certain positions)
+
+**Gameplay Mechanic:**
+1. Display one "target letter" in the center of the screen in a very large font (min 120px), highlighted with a soft glow
+2. Below it, show 4 letter choices in large clickable cards arranged in a 2×2 grid
+3. The child must tap the matching letter
+4. Use Web Speech API to pronounce the letter name in Arabic when it is displayed (e.g., say "باء" for ب)
+5. Each correct answer fills a small star progress bar (5 stars per round)
+6. After 5 correct answers, show a level-complete celebration screen
+
+**Visual Rules for This Level:**
+- Letters must use a dyslexia-friendly Arabic font (use "Scheherazade New" from Google Fonts)
+- Letter spacing (letter-spacing) must be set to at least 0.15em
+- Each letter card must have a minimum size of 120×120px with large padding
+- Use HIGH CONTRAST between the letter and card background to aid readability
+
+---
+
+## 🖼️ LEVEL 2 — Words With One Difference + Illustrative Images (مستوى الكلمات)
+
+**Concept:** Show word pairs that differ by only one letter (or diacritic), each paired with an image, to train the child to notice small differences.
+
+**Word Pairs to Include (with images):**
+- قلب / كلب (use emoji 🫀 and 🐕)
+- باب / ناب (🚪 and 🦷)
+- بيت / ليت (🏠 and ✨)
+- سمكة / سمعة (🐟 and 👂)
+- نار / نهر (🔥 and 🌊)
+- كتاب / كذاب (📚 and 🤥)
+- جمل / حمل (🐪 and 💼)
+- قمر / قمح (🌕 and 🌾)
+
+**Gameplay Mechanic:**
+1. Show an image at the top (large emoji rendered at 80px font-size, centered)
+2. Show the correct word below the image in large text
+3. Show 3 word options as clickable cards
+4. Use Web Speech API to say the word aloud in Arabic when displayed
+5. The child selects the word that matches the image
+6. Track score with a progress bar for this level (8 questions per session)
+
+---
+
+## 📝 LEVEL 3 — Arrange Simple Sentences (مستوى الجمل)
+
+**Concept:** The child sees a scrambled sentence and must drag and drop the words into the correct order.
+
+**Sentences to Include (10 total):**
+1. يلعب / الولد / في / الحديقة
+2. تشرب / البنت / الحليب
+3. القطة / على / الكرسي / تنام
+4. أحب / أنا / التفاح / الأحمر
+5. يذهب / أبي / إلى / العمل
+6. الشمس / مشرقة / اليوم
+7. نلعب / معاً / كل / يوم
+8. الكتاب / على / المكتب
+9. أمي / تطبخ / الطعام / اللذيذ
+10. أركض / في / الملعب
+
+**Gameplay Mechanic:**
+1. Display word cards in a scrambled order as draggable tiles
+2. Show an empty "answer area" with dashed outlines for each word slot
+3. Implement drag-and-drop (use HTML5 drag API or mouse events)
+4. On mobile/touch, support tap-to-select then tap-to-place
+5. When all words are placed, show a "تحقق" (Check) button
+6. Use Web Speech API to read the full correct sentence aloud after success
+7. Allow the child to reset and try again with a "حاول مجدداً" button
+
+---
+
+## 🎨 UI/UX DESIGN SYSTEM
+
+**Color Palette (Pastel — CSS Variables):**
+```css
+--color-bg: #FFF9F0;
+--color-primary: #A8D8EA;
+--color-secondary: #FFD3B5;
+--color-accent: #FFAAA5;
+--color-success: #B5EAD7;
+--color-error: #FFCCCC;
+--color-text: #3D3D3D;
+--color-card: #FFFFFF;
+--card-shadow: 0 4px 20px rgba(0,0,0,0.08);
+```
+
+**Typography:**
+- Primary font: "Scheherazade New" (Google Fonts) for Arabic letters and words — dyslexia-friendly
+- UI font: "Cairo" (Google Fonts) for buttons, labels, navigation
+- Minimum body font size: 20px
+- Level letter display: minimum 96px
+- Letter spacing: 0.15em minimum on all Arabic letter/word content
+- Line height: 2.0 for all Arabic text blocks
+
+**Spacing & Layout:**
+- All RTL (direction: rtl; text-align: right)
+- Minimum card padding: 24px
+- Minimum tap target size: 60×60px (for accessibility)
+- Grid gaps: at least 20px
+- Never crowd elements — use generous whitespace
+
+**Animations:**
+- Page transitions: fade-in (0.3s ease)
+- Card hover: scale(1.04) with box-shadow deepening
+- Correct answer: green glow pulse + confetti explosion
+- Wrong answer: horizontal shake (CSS keyframes, 0.4s) + red flash on card border
+- Level completion: full-screen confetti + animated trophy emoji + sound
+
+---
+
+## 🔊 AUDIO & SPEECH (Web Speech API)
+
+Implement a `speakArabic(text)` utility function:
+
+```javascript
+function speakArabic(text) {
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'ar-SA';
+  utterance.rate = 0.85;
+  utterance.pitch = 1.1;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
+}
+```
+
+**When to call speakArabic():**
+- On letter display in Level 1: say the letter name (e.g., "باء", "تاء")
+- On word display in Level 2: say the word
+- On correct answer in any level: say "أحسنت!" or "ممتاز!"
+- On wrong answer: say "حاول مرة أخرى"
+- On level completion: say "لقد أتممت المستوى! أنت رائع!"
+- Add a speaker icon button (🔊) on each question card to re-trigger speech on demand
+
+---
+
+## 🎉 FEEDBACK & REWARD SYSTEM
+
+**Confetti Effect:**
+- Use the `canvas-confetti` npm package
+- Trigger on: correct answer (small burst), level completion (full celebration), all levels done (grand finale)
+- Colors: match the pastel palette (#A8D8EA, #FFD3B5, #FFAAA5, #B5EAD7)
+
+**Shake Animation (CSS):**
+```css
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-8px); }
+  80% { transform: translateX(8px); }
+}
+.shake { animation: shake 0.4s ease; }
+```
+
+**Score & Stars:**
+- Each level uses a 5-star display (⭐) that fills progressively
+- Stars animate in with a pop (scale 0 → 1.2 → 1) when earned
+- Completed levels show a gold badge on the home screen card
+
+---
+
+## 📊 PROGRESS SYSTEM
+
+- Store all progress in localStorage under the key `noor_progress`
+- Track: current level unlocked, stars earned per level, total sessions played
+- Display a global progress bar on the home screen (0–100%)
+- Each level card on home screen shows: ✅ completed / 🔒 locked / ▶️ in progress
+- Add a "إعادة ضبط التقدم" (Reset Progress) button in a settings modal (gear icon in corner)
+
+---
+
+## 🧩 APP STRUCTURE (React Components)

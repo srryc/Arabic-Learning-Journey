@@ -1,0 +1,210 @@
+Please fix these 3 critical issues in the app:
+
+---
+
+## BUG FIX 1 — White screen crash after 10-15 seconds
+
+The app crashes to a white screen after 10-15 seconds. This is likely caused by:
+- A useEffect with missing dependencies causing infinite re-renders
+- A timer or setTimeout that resets state incorrectly
+- A React state update on an unmounted component
+
+Please do the following:
+1. Add error boundaries around each level screen component
+2. Fix all useEffect hooks — make sure every useEffect has correct dependency arrays
+3. Remove any setInterval or setTimeout that might reset the screen unexpectedly
+4. Add this error boundary component:
+
+```jsx
+// components/ErrorBoundary.jsx
+import { Component } from "react";
+
+export class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ textAlign: "center", padding: "60px", fontFamily: "Cairo", direction: "rtl" }}>
+          <div style={{ fontSize: "64px" }}>😕</div>
+          <h2 style={{ color: "#3D3D3D" }}>حدث خطأ ما</h2>
+          <button
+            onClick={() => { this.setState({ hasError: false }); window.location.href = "/"; }}
+            style={{ padding: "12px 32px", fontSize: "18px", borderRadius: "12px",
+              background: "#A8D8EA", border: "none", cursor: "pointer", fontFamily: "Cairo" }}
+          >
+            العودة للقائمة الرئيسية
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+```
+
+Wrap every screen in App.jsx with <ErrorBoundary>:
+```jsx
+<ErrorBoundary><Level1Screen /></ErrorBoundary>
+<ErrorBoundary><Level2Screen /></ErrorBoundary>
+<ErrorBoundary><Level3Screen /></ErrorBoundary>
+```
+
+---
+
+## BUG FIX 2 — Add correct/wrong sound effects using Web Audio API
+
+Do NOT use any external audio files or libraries.
+Generate sounds programmatically using the Web Audio API.
+Add this to utils/sounds.js:
+
+```javascript
+// utils/sounds.js
+export function playCorrectSound() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  
+  // Happy ascending chime
+  const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+  notes.forEach((freq, i) => {
+    const oscillator = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.15);
+    gainNode.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.3);
+    oscillator.start(ctx.currentTime + i * 0.15);
+    oscillator.stop(ctx.currentTime + i * 0.15 + 0.3);
+  });
+}
+
+export function playWrongSound() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  
+  // Sad descending tone
+  const oscillator = ctx.createOscillator();
+  const gainNode = ctx.createGain();
+  oscillator.connect(gainNode);
+  gainNode.connect(ctx.destination);
+  oscillator.type = "sawtooth";
+  oscillator.frequency.setValueAtTime(300, ctx.currentTime);
+  oscillator.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.4);
+  gainNode.gain.setValueAtTime(0.2, ctx.currentTime);
+  gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+  oscillator.start(ctx.currentTime);
+  oscillator.stop(ctx.currentTime + 0.4);
+}
+
+export function playLevelCompleteSound() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  
+  // Victory fanfare
+  const melody = [
+    { freq: 523.25, time: 0 },
+    { freq: 659.25, time: 0.15 },
+    { freq: 783.99, time: 0.30 },
+    { freq: 1046.50, time: 0.45 },
+    { freq: 1046.50, time: 0.65 },
+    { freq: 1174.66, time: 0.80 },
+    { freq: 1318.51, time: 0.95 },
+  ];
+  
+  melody.forEach(({ freq, time }) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + time);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime + time);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + time + 0.25);
+    osc.start(ctx.currentTime + time);
+    osc.stop(ctx.currentTime + time + 0.25);
+  });
+}
+```
+
+Import and use these in ALL level screens:
+- On correct answer → playCorrectSound() then after 600ms → speakArabic("أحسنت")
+- On wrong answer → playWrongSound() then after 600ms → speakArabic("حاول مرة أخرى")
+- On level complete → playLevelCompleteSound() + confetti + speakArabic("ممتاز! لقد أتممت المستوى")
+
+---
+
+## BUG FIX 3 — Fix Arabic speech so it always works on button click
+
+Replace utils/speech.js completely with this version:
+
+```javascript
+// utils/speech.js
+let voicesLoaded = false;
+let arabicVoice = null;
+
+function loadVoices() {
+  return new Promise((resolve) => {
+    const voices = window.speechSynthesis.getVoices();
+    if (voices.length > 0) {
+      arabicVoice = voices.find(v => v.lang.startsWith('ar')) || null;
+      voicesLoaded = true;
+      resolve();
+    } else {
+      window.speechSynthesis.onvoiceschanged = () => {
+        const v2 = window.speechSynthesis.getVoices();
+        arabicVoice = v2.find(v => v.lang.startsWith('ar')) || null;
+        voicesLoaded = true;
+        resolve();
+      };
+    }
+  });
+}
+
+export async function speakArabic(text) {
+  if (!voicesLoaded) await loadVoices();
+  
+  window.speechSynthesis.cancel();
+  
+  await new Promise(resolve => setTimeout(resolve, 100));
+  
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = arabicVoice ? arabicVoice.lang : 'ar-SA';
+  if (arabicVoice) utterance.voice = arabicVoice;
+  utterance.rate = 0.8;
+  utterance.pitch = 1.1;
+  utterance.volume = 1.0;
+  
+  // Chrome bug fix — speech stops after 15 seconds
+  const resumeTimer = setInterval(() => {
+    window.speechSynthesis.pause();
+    window.speechSynthesis.resume();
+  }, 10000);
+  
+  utterance.onend = () => clearInterval(resumeTimer);
+  utterance.onerror = () => clearInterval(resumeTimer);
+  
+  window.speechSynthesis.speak(utterance);
+}
+```
+
+Make sure the 🔊 button in every level calls speakArabic() with:
+- Level 1: the Arabic letter NAME (e.g., "باء" for ب، "تاء" for ت، "ميم" for م)
+- Level 2: the full word (e.g., "قلب"، "كلب"، "باب")
+- Level 3: the target word shown on screen
+
+Add this letter-to-name mapping in level1Data.js:
+```javascript
+export const letterNames = {
+  "ب": "باء", "ت": "تاء", "ث": "ثاء", "ج": "جيم",
+  "ح": "حاء", "خ": "خاء", "د": "دال", "ذ": "ذال",
+  "ر": "راء", "ز": "زاي", "س": "سين", "ش": "شين",
+  "ص": "صاد", "ض": "ضاد", "ع": "عين", "غ": "غين",
+  "ف": "فاء", "ق": "قاف", "ن": "نون", "ي": "ياء",
+};
+```
+
+Apply all 3 fixes without changing any other part of the app.

@@ -1,0 +1,56 @@
+Fix these 2 critical bugs for Chrome on Windows:
+
+## BUG 1 — App crashes back to home screen randomly
+
+The crash is caused by the Web Speech API freezing React on Chrome.
+Apply this fix everywhere speechSynthesis is used:
+
+1. Wrap every speakArabic() call in a try/catch so it never crashes the component:
+```javascript
+try {
+  await speakArabic(text);
+} catch(e) {
+  console.warn("Speech failed silently:", e);
+}
+```
+
+2. Add this Chrome-specific keepalive fix inside speakArabic() in utils/speech.js.
+   Chrome stops speechSynthesis after ~15 seconds — this prevents it:
+```javascript
+// Add at the top of speakArabic(), before speak()
+if (window.speechSynthesis.speaking) {
+  window.speechSynthesis.cancel();
+  await new Promise(r => setTimeout(r, 200));
+}
+
+// Add this AFTER window.speechSynthesis.speak(utterance):
+const chromeKeepAlive = setInterval(() => {
+  if (!window.speechSynthesis.speaking) {
+    clearInterval(chromeKeepAlive);
+    return;
+  }
+  window.speechSynthesis.pause();
+  window.speechSynthesis.resume();
+}, 5000);
+
+utterance.onend = () => clearInterval(chromeKeepAlive);
+utterance.onerror = () => clearInterval(chromeKeepAlive);
+```
+
+3. Make sure NO speakArabic() call is inside a useEffect — 
+   only call it from direct user interaction (onClick handlers only).
+
+4. Remove any automatic speech triggers on component mount or question change.
+
+## BUG 2 — Show a friendly message if no Arabic voice is found
+
+In utils/speech.js, after loading voices, if no Arabic voice is detected:
+- Do NOT crash or throw an error
+- Show a small toast notification (bottom of screen, 3 seconds) that says:
+  "💡 لتفعيل النطق: Settings > Time & Language > Speech > Add voices > Arabic"
+- Style the toast: background #FFF3CD, color #856404, 
+  border-radius 12px, padding 16px 24px, font-family Cairo,
+  position fixed, bottom 24px, left 50%, transform translateX(-50%),
+  z-index 9999, font-size 15px, direction rtl
+
+Apply both fixes without changing anything else.
